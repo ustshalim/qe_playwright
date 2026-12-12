@@ -1,0 +1,1 @@
+Your SCM Automation Framework goes in this folder (Day 1 onwards).

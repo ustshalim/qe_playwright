@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SCM Lite</title>
+<style>
+:root{--blue:#0a6ed1;--ink:#1d2d3e;--mut:#556b82;--line:#d9dee3;--bg:#f5f6f7;--ok:#107e3e;--err:#bb0000}
+*{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
+header{background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 20px;height:48px}
+header b{font-size:16px}header .sp{flex:1}header button{border:0;background:none;color:var(--blue);cursor:pointer;font:inherit}
+main{max-width:1100px;margin:22px auto;padding:0 20px}h1{font-weight:400;font-size:24px;margin:0 0 16px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px 20px;margin-bottom:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.tiles a{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;height:120px;display:flex;flex-direction:column;justify-content:space-between;text-decoration:none;color:var(--ink);font-size:15px;font-weight:600}
+.tiles a span{font-weight:400;color:var(--mut);font-size:12.5px}
+.form{display:grid;grid-template-columns:160px 280px;gap:10px 14px;align-items:center}
+label{color:var(--mut)}input,select{font:inherit;padding:6px 8px;border:1px solid #89919a;border-radius:4px;background:#fff}input[readonly]{background:#f2f2f2;border-color:var(--line)}
+button.b{font:inherit;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:6px;padding:6px 14px;cursor:pointer}
+button.b.pri{background:var(--blue);color:#fff}button.b:disabled{opacity:.45;cursor:not-allowed}
+.bar{display:flex;gap:8px;margin:14px 0}
+table{border-collapse:collapse;width:100%;background:#fff}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600;background:#fafbfc}
+[role=status]{min-height:0}[role=status]:not(:empty){border-left:4px solid var(--ok);background:#f1fdf6;padding:9px 12px;margin-bottom:12px;border-radius:4px}
+.ferr{color:var(--err);font-size:13px;grid-column:2}.err{color:var(--err);margin-top:10px}
+#busy{position:fixed;inset:0;background:rgba(255,255,255,.55);display:none;align-items:center;justify-content:center;font-size:15px}#busy.on{display:flex}
+iframe{width:100%;height:520px;border:1px solid var(--line);border-radius:8px;background:#fff}
+</style></head>
+<body>
+<header><b>SCM Lite</b><span class="muted" style="color:var(--mut)">Practice system for training · not SAP</span><span class="sp"></span><span id="who"></span></header>
+<main id="view"></main>
+<div id="busy" role="progressbar" aria-label="Busy">Please wait…</div>
+<script>
+const $=s=>document.querySelector(s);
+const rnd=()=>Math.floor(Math.random()*90+10);
+const rid=name=>`__xmlview${rnd()}--${name}-inner`;   // Fiori-style generated IDs: do not use them in tests
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let busyN=0;
+async function api(method,url,body){ busyN++; $('#busy').classList.add('on');
+  try{ const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}); const j=await r.json().catch(()=>({})); return {ok:r.ok,status:r.status,data:j}; }
+  finally{ if(--busyN<=0){ busyN=0; $('#busy').classList.remove('on'); } } }
+let MODE={bug:false,flaky:false};
+const user=()=>sessionStorage.getItem('scm-user');
+function field(label,name,attrs=''){ const id=rid(name); return `<label for="${id}">${label}</label><input id="${id}" data-f="${name}" ${attrs}>`; }
+function go(h){ location.hash=h; }
+const V={};
+V.login=()=>{ const u=rid('user'), p=rid('pwd');
+  $('#view').innerHTML=`<div class="panel" style="max-width:420px;margin:60px auto"><h1>Sign in to SCM Lite</h1><div class="form" style="grid-template-columns:100px 1fr">
+   <label for="${u}">User</label><input id="${u}" autocomplete="username"><label for="${p}">Password</label><input id="${p}" type="password" autocomplete="current-password"></div>
+   <div class="bar"><button class="b pri" id="${rid('signin')}">Sign in</button></div><div class="err" id="loginErr"></div></div>`;
+  const doLogin=async()=>{ const r=await api('POST','/api/login',{user:$('#'+CSS.escape(u)).value,password:$('#'+CSS.escape(p)).value});
+    if(r.ok){ sessionStorage.setItem('scm-user','qe.learner'); go('#/home'); } else $('#loginErr').textContent='Invalid user or password'; };
+  document.querySelector('.bar button').onclick=doLogin; };
+V.home=()=>{ $('#view').innerHTML=`<h1>SCM Launchpad</h1><div class="tiles">
+  <a href="#/po">Manage Purchase Orders<span>Create purchase orders, post goods receipts</span></a>
+  <a href="#/stock">Stock Overview<span>Unrestricted stock and ATP by plant</span></a>
+  <a href="#/so">Sales Order Fulfilment<span>Availability check and outbound delivery</span></a>
+  <a href="#/deliveries">Track Deliveries<span>Delivery status</span></a>
+  <a href="#/data">Data Validation<span>Purchase-order list and CSV export</span></a>
+  <a href="#/settings">Settings<span>Training modes</span></a></div>`; };
+function backBar(extra=''){ return `<div class="bar"><button class="b" data-back="1">Back</button>${extra}</div>`; }
+V.po=async()=>{ $('#view').innerHTML=`<h1>Purchase Orders</h1><div role="status" id="msg">${esc(sessionStorage.getItem('flash')||'')}</div>${backBar('<button class="b pri" data-act="create">Create</button>')}<table id="t"><tr><th>Purchase order</th><th>Vendor</th><th>Material</th><th>Quantity</th><th>Plant</th><th>Status</th><th></th></tr></table>`;
+  sessionStorage.removeItem('flash');
+  const r=await api('GET','/api/pos'); const rows=r.data||[];
+  const draw=list=>{ $('#t').innerHTML='<tr><th>Purchase order</th><th>Vendor</th><th>Material</th><th>Quantity</th><th>Plant</th><th>Status</th><th></th></tr>'+list.map(x=>`<tr><td>${x.po}</td><td>${esc(x.vendor)}</td><td>${x.material}</td><td>${x.qty}</td><td>${x.plant}</td><td>${x.status}</td><td>${x.status==='Open'?`<button class="b" id="${rid('gr')}" data-gr="${x.po}">Post goods receipt</button>`:''}</td></tr>`).join(''); };
+  if(MODE.flaky){ draw(rows.slice(0,Math.max(0,rows.length-2))); setTimeout(()=>draw(rows),700+Math.random()*900); } else draw(rows); };
+V['po/new']=()=>{ const pl=rid('plant');
+  $('#view').innerHTML=`<h1>Create Purchase Order</h1><div role="status" id="msg"></div><div class="panel"><div class="form">${field('Vendor','vendor')}${field('Material','material')}${field('Quantity','qty','inputmode="numeric"')}<span class="ferr" id="qerr"></span>
+   <label for="${pl}">Plant</label><select id="${pl}" data-f="plant"><option>1000</option><option>2000</option></select>${field('Delivery date','date','type="date"')}</div>
+   <div class="bar"><button class="b pri" id="${rid('save')}" data-act="save" disabled>Save</button><button class="b" data-back="1">Back</button></div></div>`;
+  const chk=()=>{ const v=n=>document.querySelector(`[data-f="${n}"]`).value.trim(); document.querySelector('[data-act=save]').disabled=!(v('vendor')&&v('material')&&v('qty')); };
+  document.querySelectorAll('[data-f]').forEach(e=>e.addEventListener('input',chk)); };
+V.stock=()=>{ $('#view').innerHTML=`<h1>Stock Overview</h1>${backBar()}<iframe id="appFrame" title="Stock Overview" src="stock.html"></iframe>`; };
+V.so=async()=>{ $('#view').innerHTML=`<h1>Sales Order Fulfilment</h1><div role="status" id="msg">${esc(sessionStorage.getItem('flash')||'')}</div>${backBar('<button class="b pri" data-act="socreate">Create</button>')}
+  <div class="panel" id="soform" style="display:none"><div class="form">${field('Customer','customer')}${field('Material','material')}${field('Quantity','qty','inputmode="numeric"')}</div><div class="bar"><button class="b pri" data-act="sosave">Save</button></div><div class="err" id="soerr"></div></div><table id="t"></table>`;
+  sessionStorage.removeItem('flash');
+  const r=await api('GET','/api/salesorders');
+  $('#t').innerHTML='<tr><th>Sales order</th><th>Customer</th><th>Material</th><th>Quantity</th><th>Confirmed</th><th>Status</th></tr>'+(r.data||[]).map(x=>`<tr><td><a href="#/so/${x.so}">${x.so}</a></td><td>${x.customer}</td><td>${x.material}</td><td>${x.qty}</td><td>${x.confirmed}</td><td>${x.status}</td></tr>`).join(''); };
+V.sodetail=async(n)=>{ const r=await api('GET','/api/salesorders/'+n); if(!r.ok){ $('#view').innerHTML='<h1>Sales order not found</h1>'+backBar(); return; } const x=r.data;
+  const ro=(l,k,v)=>{ const id=rid(k); return `<label for="${id}">${l}</label><input id="${id}" readonly value="${esc(v)}">`; };
+  $('#view').innerHTML=`<h1>Sales Order ${x.so}</h1><div role="status" id="msg">${esc(sessionStorage.getItem('flash')||'')}</div><div class="panel"><div class="form">${ro('Customer','cust',x.customer)}${ro('Material','mat',x.material)}${ro('Quantity','qty',x.qty)}${ro('Confirmed quantity','conf',x.confirmed)}${ro('Status','st',x.status)}</div>
+   <div class="bar"><button class="b pri" data-act="atp" data-so="${x.so}" id="${rid('atp')}">Check availability</button><button class="b" data-act="deliver" data-so="${x.so}" id="${rid('del')}">Create delivery</button><button class="b" data-back="1">Back</button></div><div class="err" id="soerr"></div></div>`;
+  sessionStorage.removeItem('flash'); };
+V.deliveries=async()=>{ const d=rid('delno');
+  $('#view').innerHTML=`<h1>Track Deliveries</h1>${backBar()}<div class="panel"><div class="form"><label for="${d}">Delivery</label><input id="${d}" data-f="delno"></div><div class="bar"><button class="b pri" data-act="track" id="${rid('track')}">Track</button></div><div class="err" id="derr"></div>
+   <section role="region" aria-label="Tracking details" id="det" style="display:none"><div class="form" id="detf"></div></section></div><table id="t"></table>`;
+  const r=await api('GET','/api/deliveries');
+  $('#t').innerHTML='<tr><th>Delivery</th><th>Sales order</th><th>Material</th><th>Quantity</th><th>Status</th></tr>'+(r.data||[]).map(x=>`<tr><td>${x.delivery}</td><td>${x.so}</td><td>${x.material}</td><td>${x.qty}</td><td>${x.status}</td></tr>`).join(''); };
+V.data=async()=>{ $('#view').innerHTML=`<h1>Data Validation</h1>${backBar('<button class="b pri" data-act="export">Export CSV</button>')}<div class="panel"><div class="form"><label for="tq">Total quantity</label><input id="tq" readonly></div></div><table id="t"></table>`;
+  const r=await api('GET','/api/pos'); const rows=r.data||[];
+  $('#t').innerHTML='<tr><th>Purchase order</th><th>Vendor</th><th>Material</th><th>Quantity</th><th>Status</th></tr>'+rows.map(x=>`<tr><td>${x.po}</td><td>${esc(x.vendor)}</td><td>${x.material}</td><td>${x.qty}</td><td>${x.status}</td></tr>`).join('');
+  $('#tq').value=rows.reduce((a,x)=>a+x.qty,0); };
+V.settings=async()=>{ const r=await api('GET','/api/mode'); MODE=r.data||MODE;
+  $('#view').innerHTML=`<h1>Settings</h1>${backBar()}<div class="panel"><h2 style="font-size:16px;margin:0 0 10px">Training</h2>
+   <p><label><input type="checkbox" data-mode="bug" ${MODE.bug?'checked':''}> Bug mode</label></p><p><label><input type="checkbox" data-mode="flaky" ${MODE.flaky?'checked':''}> Flaky mode</label></p>
+   <p style="color:var(--mut)">Bug mode introduces a defect for the Day 9 incident lab. Flaky mode adds random delays and late re-renders for the Day 10 lab. Both apply to everyone using this server until switched off.</p></div>`; };
+async function route(){ const h=location.hash.replace(/^#\/?/,'')||'login';
+  $('#who').innerHTML=user()?'<button data-act="signout">Sign out</button>':'';
+  if(h!=='login'&&!user()) return go('#/login');
+  if(h==='login'&&user()) return go('#/home');
+  const m=h.match(/^so\/(\d+)$/); if(m) return V.sodetail(m[1]);
+  (V[h]||V.home)(); }
+document.addEventListener('click',async e=>{ const t=e.target.closest('button'); if(!t) return;
+  if(t.dataset.back) return history.length>1?history.back():go('#/home');
+  const a=t.dataset.act;
+  if(a==='signout'){ sessionStorage.clear(); return go('#/login'); }
+  if(a==='create') return go('#/po/new');
+  if(a==='save'){ const v=n=>document.querySelector(`[data-f="${n}"]`).value.trim(); $('#qerr').textContent=''; $('#msg').textContent='';
+    const qty=v('qty'); if(!/^\d+$/.test(qty)||+qty<=0){ $('#qerr').textContent='Enter a quantity greater than 0'; return; }
+    const r=await api('POST','/api/pos',{vendor:v('vendor'),material:v('material'),qty:+qty,plant:v('plant')});
+    if(!r.ok){ $('#qerr').textContent=r.data.error||'Could not save'; return; }
+    if(r.data.qty!==+qty) console.log('rounding quantity', qty, '->', r.data.qty);
+    $('#msg').textContent=`Purchase Order ${r.data.po} created`; return; }
+  if(t.dataset.gr){ const r=await api('POST',`/api/pos/${t.dataset.gr}/gr`); sessionStorage.setItem('flash',r.ok?`Goods receipt posted for ${t.dataset.gr}`:(r.data.error||'Error')); return V.po(); }
+  if(a==='socreate'){ $('#soform').style.display=''; return; }
+  if(a==='sosave'){ const v=n=>document.querySelector(`#soform [data-f="${n}"]`).value.trim(); const r=await api('POST','/api/salesorders',{customer:v('customer'),material:v('material'),qty:+v('qty')});
+    if(!r.ok){ $('#soerr').textContent=r.data.error; return; } sessionStorage.setItem('flash',`Sales Order ${r.data.so} created`); return V.so(); }
+  if(a==='atp'){ const r=await api('POST',`/api/salesorders/${t.dataset.so}/atp`); if(!r.ok){ $('#soerr').textContent=r.data.error; return; } sessionStorage.setItem('flash',`Confirmed quantity: ${r.data.confirmed} of ${r.data.qty}`); return V.sodetail(t.dataset.so); }
+  if(a==='deliver'){ const r=await api('POST',`/api/salesorders/${t.dataset.so}/delivery`); if(!r.ok){ $('#soerr').textContent=r.data.error; return; } sessionStorage.setItem('flash',`Outbound delivery ${r.data.delivery} created`); return V.sodetail(t.dataset.so); }
+  if(a==='track'){ const no=document.querySelector('[data-f="delno"]').value.trim(); $('#derr').textContent=''; $('#det').style.display='none';
+    const r=await api('GET','/api/deliveries?no='+encodeURIComponent(no)); const x=(r.data||[])[0];
+    if(!x){ $('#derr').textContent='Delivery not found'; return; }
+    const ro=(l,k,v)=>{ const id=rid(k); return `<label for="${id}">${l}</label><input id="${id}" readonly value="${esc(v)}">`; };
+    $('#detf').innerHTML=ro('Status','dst',x.status)+ro('Sales order','dso',x.so)+ro('Material','dmat',x.material)+ro('Quantity','dqty',x.qty); $('#det').style.display=''; return; }
+  if(a==='export'){ const r=await fetch('/api/export/pos.csv'); const blob=await r.blob(); const u=URL.createObjectURL(blob); const x=document.createElement('a'); x.href=u; x.download='purchase_orders_export.csv'; document.body.appendChild(x); x.click(); x.remove(); return; }
+});
+document.addEventListener('change',async e=>{ const m=e.target.dataset&&e.target.dataset.mode; if(!m) return; const r=await api('POST','/api/mode',{[m]:e.target.checked}); MODE=r.data; });
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&location.hash.match(/login/)){ const b=document.querySelector('.bar button'); if(b) b.click(); } });
+window.addEventListener('hashchange',route);
+(async()=>{ const q=new URLSearchParams(location.search); const set={}; if(q.has('bug')) set.bug=q.get('bug')==='1'; if(q.has('flaky')) set.flaky=q.get('flaky')==='1';
+  const r=Object.keys(set).length?await api('POST','/api/mode',set):await api('GET','/api/mode'); MODE=r.data||MODE; route(); })();
+</script></body></html>

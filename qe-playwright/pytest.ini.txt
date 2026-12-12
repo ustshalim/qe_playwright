@@ -1,0 +1,5 @@
+[pytest]
+# Settings for the labs. Your capstone has its own pytest.ini in capstone/.
+testpaths = labs
+markers =
+    lab: daily lab test

@@ -1,0 +1,30 @@
+SELF LEARNING PLAYBOOK - PYTHON PLAYWRIGHT (SAP SCM) · Learner starter kit
+
+1. Install Python 3.12 (tick "Add python.exe to PATH"), Visual Studio Code and Git (see Get ready in the playbook).
+2. Before using the kit page, create a folder called work in your user folder:
+      File Explorer -> C:\Users\<your name> -> New folder -> work
+   (C:\ itself is a system drive; Chrome and Edge do not allow the kit page to write there.)
+   On the kit page choose that work folder. You now have  C:\Users\<your name>\work\qe-playwright.
+   Open the qe-playwright folder in VS Code. In a terminal you can reach it with:  cd %USERPROFILE%\work\qe-playwright
+3. In a terminal, in the qe-playwright folder:
+      python -m venv .venv
+      .venv\Scripts\activate
+      pip install -r requirements.txt
+      playwright install chromium
+   If "playwright install" is blocked on your laptop, use the installed Edge instead:
+      set PYTEST_ADDOPTS=--browser-channel msedge
+   Note: browsers cannot create file names that start with a dot, so the kit contains gitignore.txt.
+   Starting SCM Lite (step 4) turns it into .gitignore automatically (or run: copy gitignore.txt .gitignore).
+4. Start the practice app in its own terminal and keep it running:
+      python verify/serve.py            then open http://localhost:8000   (user qe.learner, password Welcome@123)
+5. Git, once:  git config --global user.email "your.name@ust.com"   then  git init  and commit.
+6. From Day 8, set the SCM Lite password in each terminal where you run tests or the kit:
+      set SCM_PASSWORD=Welcome@123
+7. Each day: commit your work, then run   python verify/verify.py day1   (day2 ... day15)
+   and enter the completion code on the day's Unlock screen.
+
+Folders:  labs/      one folder per day for the daily lab
+          capstone/  your SCM Automation Framework (you build it from Day 1)
+          data/      sample test data
+          docs/      your incident note (Day 9)
+          verify/    SCM Lite (serve.py), the verification kit (verify.py). Do not edit.

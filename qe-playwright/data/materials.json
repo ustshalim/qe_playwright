@@ -1,0 +1,32 @@
+[
+  {
+    "number": "MAT-1001",
+    "plant": "1000",
+    "stock": 120
+  },
+  {
+    "number": "MAT-1002",
+    "plant": "1000",
+    "stock": 0
+  },
+  {
+    "number": "MAT-1003",
+    "plant": "1000",
+    "stock": 45
+  },
+  {
+    "number": "MAT-1004",
+    "plant": "1000",
+    "stock": 300
+  },
+  {
+    "number": "MAT-1005",
+    "plant": "1000",
+    "stock": 75
+  },
+  {
+    "number": "MAT-1006",
+    "plant": "1000",
+    "stock": "n/a"
+  }
+]

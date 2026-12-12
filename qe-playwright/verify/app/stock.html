@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Stock Overview</title>
+<style>body{margin:0;padding:16px;font-family:"Segoe UI",Arial,sans-serif;font-size:14px;color:#1d2d3e}label{color:#556b82;margin-right:6px}input,select{font:inherit;padding:6px 8px;border:1px solid #89919a;border-radius:4px;margin-right:14px}
+button{font:inherit;border:1px solid #0a6ed1;background:#0a6ed1;color:#fff;border-radius:6px;padding:6px 14px;cursor:pointer}table{border-collapse:collapse;width:100%;margin-top:16px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #d9dee3}th{color:#556b82;background:#fafbfc}#load{margin-top:12px;color:#556b82}</style></head>
+<body>
+<div id="bar"></div><div id="load" hidden>Loading…</div><table id="t"><tr><th>Material</th><th>Description</th><th>Plant</th><th>Unrestricted</th><th>Reserved</th><th>ATP</th></tr></table>
+<script>
+const rid=n=>`__xmlview${Math.floor(Math.random()*90+10)}--${n}-inner`;
+const m=rid('matInput'), p=rid('plant');
+document.getElementById('bar').innerHTML=`<label for="${m}">Material</label><input id="${m}"><label for="${p}">Plant</label><select id="${p}"><option>1000</option><option>2000</option></select><button id="${rid('go')}">Go</button>`;
+let flaky=false; fetch('/api/mode').then(r=>r.json()).then(j=>flaky=j.flaky);
+document.querySelector('#bar button').onclick=async()=>{
+  const load=document.getElementById('load'); load.hidden=false;
+  const r=await fetch(`/api/stock?material=${encodeURIComponent(document.getElementById(m).value)}&plant=${document.getElementById(p).value}`); const rows=await r.json();
+  const head='<tr><th>Material</th><th>Description</th><th>Plant</th><th>Unrestricted</th><th>Reserved</th><th>ATP</th></tr>';
+  const draw=list=>document.getElementById('t').innerHTML=head+list.map(x=>`<tr><td>${x.material}</td><td>${x.description}</td><td>${x.plant}</td><td>${x.unrestricted}</td><td>${x.reserved}</td><td>${x.atp}</td></tr>`).join('');
+  if(flaky){ draw([]); setTimeout(()=>{ draw(rows); load.hidden=true; },500+Math.random()*900); } else { draw(rows); load.hidden=true; }
+};
+</script></body></html>
