@@ -1,1 +1,3 @@
 Your SCM Automation Framework goes in this folder (Day 1 onwards).
+# DAY01 SCM Playwright Capstone
+This project will contain my Playwright test automation suite.
