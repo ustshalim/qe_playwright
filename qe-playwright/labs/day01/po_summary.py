@@ -4,13 +4,9 @@ from pathlib import Path
 
 
 def summarise(rows):
-    """Return {"count": number of orders, "open_qty": total quantity of Open orders,
-    "closed": list of PO numbers with status Closed}."""
-    # TODO: write this function (see Day 1, Concept 1, Unguided practice)
     open_qty = sum(r["qty"] for r in rows if r["status"] == "Open")
     closed = [r["po"] for r in rows if r["status"] == "Closed"]
     return {"count": len(rows), "open_qty": open_qty, "closed": closed}
-    raise NotImplementedError
 
 
 def load_rows(path):
